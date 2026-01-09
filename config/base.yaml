@@ -1,0 +1,26 @@
+# 基础配置
+project:
+  name: "源网荷储优化系统 - 第一阶段MVP"
+  version: "1.0.0"
+
+environment: "development"
+
+paths:
+  data_dir: "./data"
+  logs_dir: "./logs"
+  models_dir: "./models"
+
+time:
+  timezone: "Asia/Shanghai"
+  forecast_horizon: 24  # 预测时长（小时）
+  granularity: 15  # 时间粒度（分钟）
+  
+api:
+  host: "0.0.0.0"
+  port: 8000
+  debug: true
+
+database:
+  enabled: false  # 第一阶段使用文件存储
+  type: "sqlite"
+  path: "./data/database.db"

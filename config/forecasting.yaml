@@ -1,0 +1,517 @@
+# forecasting.yml
+# 预测模块配置文件 - 集成data_processing模块版本
+
+# ==================== 数据集成配置 ====================
+data_integration:
+  # 与data_processing模块的集成配置
+  data_processing:
+    enabled: true
+    module_path: "src.data_processing"
+    
+    # 数据处理管道配置
+    pipeline:
+      - "clean_missing"
+      - "remove_outliers"
+      - "resample"
+      - "create_features"
+      - "normalize"
+    
+    # 数据源映射
+    data_source_mapping:
+      load:
+        source_id: "grid_load"
+        frequency: "15min"
+        unit: "MW"
+        
+      pv:
+        source_id: "solar_pv"
+        frequency: "15min"
+        unit: "MW"
+        
+      price:
+        source_id: "electricity_price"
+        frequency: "15min"
+        unit: "CNY/kWh"
+    
+    # 实时数据处理
+    realtime_processing:
+      enabled: false  # 第一阶段暂不启用
+      window_size: 168  # 7天的数据窗口
+      update_frequency: "15min"
+
+# ==================== 增强的数据配置 ====================
+data:
+  # 数据加载配置
+  loaders:
+    # 从data_processing模块加载
+    from_data_processing:
+      enabled: true
+      cache_processed_data: true
+      cache_ttl_minutes: 60
+      
+    # 直接加载原始数据（备用）
+    raw_data:
+      enabled: true
+      base_path: "data/"
+      patterns:
+        load: "*/historical_load_*.csv"
+        pv: "*/historical_pv_*.csv"
+        price: "*/historical_price_*.csv"
+  
+  # 多源数据配置
+  multi_source:
+    enabled: true
+    sources:
+      - name: "load"
+        type: "demand"
+        required: true
+        weight: 1.0
+        
+      - name: "pv"
+        type: "generation"
+        required: false
+        weight: 0.8
+        
+      - name: "price"
+        type: "market"
+        required: false
+        weight: 0.6
+        
+      - name: "weather"
+        type: "external"
+        required: false
+        weight: 0.5
+        external_source: "weather_api"
+    
+    # 数据对齐配置
+    alignment:
+      method: "time"  # time, interpolation, resample
+      tolerance: "5min"
+      fill_method: "forward"  # forward, backward, linear
+    
+    # 缺失数据处理
+    missing_data:
+      strategy: "impute"  # impute, drop, ignore
+      impute_method: "linear"  # linear, spline, nearest
+      max_missing_ratio: 0.3
+  
+  # 数据质量检查
+  quality_checks:
+    enabled: true
+    checks:
+      - name: "completeness"
+        threshold: 0.95
+        action: "warn"  # warn, impute, fail
+        
+      - name: "consistency"
+        threshold: 0.98
+        action: "warn"
+        
+      - name: "timeliness"
+        max_delay_hours: 24
+        action: "warn"
+        
+      - name: "validity"
+        range_checks: true
+        action: "fail"
+    
+    # 异常值检测
+    outlier_detection:
+      method: "iqr"  # iqr, zscore, isolation_forest
+      threshold: 3.0
+      treatment: "cap"  # cap, remove, ignore
+  
+  # 特征工程增强（与data_processing集成）
+  feature_engineering:
+    # 基础特征
+    basic_features:
+      datetime_features:
+        enabled: true
+        include: ["hour", "dayofweek", "month", "quarter", "is_weekend", "is_holiday"]
+        cyclic_encoding: true
+        
+      lag_features:
+        enabled: true
+        strategy: "auto"  # auto, manual, hybrid
+        max_lags: 24
+        auto_correlation_threshold: 0.3
+        
+      rolling_features:
+        enabled: true
+        windows: ["1h", "3h", "6h", "12h", "1d", "7d"]
+        functions: ["mean", "std", "min", "max", "median", "skew", "kurtosis"]
+        
+      difference_features:
+        enabled: false  # 第一阶段暂不启用
+        
+    # 交互特征
+    interaction_features:
+      enabled: true
+      interactions:
+        - ["hour", "is_weekend"]
+        - ["hour", "month"]
+        - ["load_lag_1", "price_lag_1"]
+      
+    # 统计特征
+    statistical_features:
+      enabled: true
+      features:
+        - "mean_24h"
+        - "std_24h"
+        - "max_min_ratio"
+        - "peak_hour"
+        - "load_factor"
+      
+    # 分解特征（STL分解）
+    decomposition_features:
+      enabled: false  # 第二阶段启用
+      method: "stl"  # stl, seasonal_decompose
+      period: 96  # 24小时（15分钟间隔）
+      
+    # 外部特征集成
+    external_features:
+      weather:
+        enabled: false  # 第二阶段启用
+        features: ["temperature", "humidity", "wind_speed", "cloud_cover"]
+        source: "api"
+        
+      calendar:
+        enabled: true
+        features: ["holiday", "special_event", "day_type"]
+        region: "CN"
+        
+    # 特征选择
+    feature_selection:
+      enabled: true
+      method: "mutual_info"  # mutual_info, correlation, lasso, recursive
+      n_features_to_select: 50
+      threshold: 0.01
+      
+      # 特征重要性过滤
+      importance_filtering:
+        enabled: true
+        method: "percentile"  # percentile, k_best
+        percentile: 90
+
+# ==================== 时间序列特定配置 ====================
+time_series:
+  # 频率配置
+  frequencies:
+    default: "15min"
+    supported: ["15min", "30min", "1h", "1d"]
+    conversion_method: "resample"  # resample, aggregate
+    
+  # 季节性配置
+  seasonality:
+    daily: true
+    period: 96  # 24小时/15分钟
+    
+    weekly: true
+    period: 672  # 7天/15分钟
+    
+    yearly: false  # 数据周期短
+    
+  # 趋势检测
+  trend_analysis:
+    enabled: true
+    method: "linear"  # linear, moving_average, holt_winters
+    window: 672  # 7天
+    
+  # 平稳性检验
+  stationarity:
+    check: true
+    test: "adf"  # adf, kpss
+    significance_level: 0.05
+    differencing: "auto"  # auto, manual, none
+
+# ==================== 数据版本控制 ====================
+data_versioning:
+  enabled: true
+  version_format: "YYYYMMDD_HHMM"
+  
+  # 快照配置
+  snapshots:
+    daily: true
+    weekly: true
+    monthly: true
+    
+  # 元数据管理
+  metadata:
+    enabled: true
+    include:
+      - "data_source"
+      - "processing_steps"
+      - "feature_list"
+      - "statistics"
+      - "quality_metrics"
+
+# ==================== 数据管道配置 ====================
+pipelines:
+  # 训练数据管道
+  training_pipeline:
+    steps:
+      - name: "load_data"
+        module: "data_processing.loaders"
+        params:
+          sources: ["load", "pv", "price"]
+          
+      - name: "clean_data"
+        module: "data_processing.cleaners"
+        params:
+          methods: ["handle_missing", "remove_outliers"]
+          
+      - name: "feature_engineering"
+        module: "data_processing.features"
+        params:
+          include_lags: true
+          include_rolling: true
+          
+      - name: "split_data"
+        module: "forecasting.data.splitters"
+        params:
+          method: "time_based"
+          train_ratio: 0.7
+          
+      - name: "scale_features"
+        module: "data_processing.scalers"
+        params:
+          method: "standard"
+          
+      - name: "save_dataset"
+        module: "forecasting.data.datasets"
+        params:
+          format: "parquet"
+    
+  # 预测数据管道
+  prediction_pipeline:
+    steps:
+      - name: "load_latest"
+        module: "data_processing.loaders"
+        
+      - name: "preprocess"
+        module: "data_processing.preprocessors"
+        params:
+          use_cached_transformers: true
+          
+      - name: "generate_features"
+        module: "forecasting.data.features"
+        params:
+          realtime: true
+          
+      - name: "format_output"
+        module: "forecasting.data.formatters"
+
+# ==================== 缓存配置（增强） ====================
+performance:
+  caching:
+    # 数据处理缓存
+    data_processing_cache:
+      enabled: true
+      cache_dir: "cache/data_processing"
+      ttl_hours: 24
+      
+      cache_items:
+        - "cleaned_data"
+        - "engineered_features"
+        - "transformed_data"
+        - "dataset_splits"
+    
+    # 特征缓存
+    feature_cache:
+      enabled: true
+      strategy: "lru"
+      max_size_mb: 1024
+      
+    # 模型输入缓存
+    model_input_cache:
+      enabled: true
+      ttl_minutes: 60
+
+# ==================== 监控配置（增强） ====================
+monitoring:
+  data_monitoring:
+    enabled: true
+    
+    # 数据质量监控
+    quality_metrics:
+      - "missing_rate"
+      - "outlier_rate"
+      - "completeness"
+      - "freshness"
+      
+    # 特征监控
+    feature_monitoring:
+      enabled: true
+      drift_detection: true
+      drift_method: "ks_test"  # ks_test, psi, mmd
+      drift_threshold: 0.1
+      
+    # 数据流监控
+    pipeline_monitoring:
+      enabled: true
+      track_latency: true
+      track_throughput: true
+      
+  # 告警配置（增强）
+  alerts:
+    data_alerts:
+      enabled: true
+      channels: ["log", "email"]
+      
+      triggers:
+        - metric: "missing_rate"
+          threshold: 0.1
+          severity: "warning"
+          
+        - metric: "data_freshness"
+          threshold: 24  # 小时
+          severity: "critical"
+          
+        - metric: "feature_drift"
+          threshold: 0.15
+          severity: "warning"
+
+# ==================== 测试配置（增强） ====================
+testing:
+  # 数据处理测试
+  data_tests:
+    enabled: true
+    
+    unit_tests:
+      - "test_data_loading"
+      - "test_feature_generation"
+      - "test_data_cleaning"
+      - "test_data_splitting"
+      
+    integration_tests:
+      - "test_end_to_end_pipeline"
+      - "test_data_processing_integration"
+      - "test_feature_consistency"
+      
+    performance_tests:
+      - "test_data_processing_speed"
+      - "test_memory_usage"
+      - "test_scalability"
+  
+  # 数据质量测试
+  data_quality_tests:
+    enabled: true
+    assertions:
+      - "no_missing_values"
+      - "no_duplicate_timestamps"
+      - "chronological_order"
+      - "value_ranges_valid"
+      - "feature_correlation_stable"
+
+# ==================== 特定场景配置 ====================
+scenarios:
+  # 负荷预测特定配置
+  load_forecasting:
+    data_sources:
+      primary: "load"
+      secondary: ["weather", "calendar", "price"]
+      
+    feature_groups:
+      - "temporal_features"
+      - "lag_features"
+      - "statistical_features"
+      - "external_features"
+      
+    model_preferences:
+      - "lightgbm"
+      - "xgboost"
+      - "random_forest"
+      
+    evaluation_focus:
+      - "peak_hour_accuracy"
+      - "daily_pattern_match"
+      - "ramp_rate_accuracy"
+  
+  # 光伏预测特定配置
+  pv_forecasting:
+    data_sources:
+      primary: "pv"
+      secondary: ["weather", "irradiance"]
+      
+    feature_groups:
+      - "temporal_features"
+      - "weather_features"
+      - "clear_sky_features"
+      
+    model_preferences:
+      - "lightgbm"
+      - "xgboost"
+      
+    evaluation_focus:
+      - "sunshine_hours_accuracy"
+      - "ramp_forecasting"
+      - "cloud_cover_impact"
+  
+  # 电价预测特定配置
+  price_forecasting:
+    data_sources:
+      primary: "price"
+      secondary: ["load", "fuel_price", "reserve_margin"]
+      
+    feature_groups:
+      - "temporal_features"
+      - "market_features"
+      - "fundamental_features"
+      
+    model_preferences:
+      - "xgboost"
+      - "lightgbm"
+      
+    evaluation_focus:
+      - "price_spike_prediction"
+      - "volatility_estimation"
+      - "trading_period_accuracy"
+
+# ==================== 环境特定配置 ====================
+environments:
+  development:
+    data:
+      sample_size: 10000
+      use_mock_data: true
+      
+    processing:
+      parallel_processing: false
+      cache_enabled: true
+      
+    models:
+      hyperparameter_tuning: false
+      quick_train: true
+    
+  staging:
+    data:
+      sample_size: 100000
+      use_mock_data: false
+      
+    processing:
+      parallel_processing: true
+      cache_enabled: true
+      
+    models:
+      hyperparameter_tuning: true
+      quick_train: false
+  
+  production:
+    data:
+      sample_size: "full"
+      use_mock_data: false
+      
+    processing:
+      parallel_processing: true
+      cache_enabled: true
+      
+    models:
+      hyperparameter_tuning: true
+      quick_train: false
+      model_ensembling: true
+      
+    monitoring:
+      realtime_monitoring: true
+      alerting_enabled: true
+
+# 当前环境
+current_environment: "development"

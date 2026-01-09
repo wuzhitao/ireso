@@ -1,0 +1,115 @@
+# config/optimization.yaml
+# 优化模块配置文件
+
+# 基础配置
+base:
+  solver: "pulp"  # pulp, ortools, gurobi, cplex
+  time_limit: 300  # 求解时间限制（秒）
+  mip_gap: 0.01  # MIP gap
+  random_state: 42
+
+# 日前优化配置
+day_ahead:
+  horizon: 24  # 优化时域（小时）
+  resolution: 60  # 时间分辨率（分钟）
+  mode: "economic"  # economic, environmental, balanced
+  constraints:
+    power_balance: true
+    storage_dynamics: true
+    grid_limits: true
+    storage_limits: true
+  objective:
+    weight_economic: 0.7
+    weight_environmental: 0.3
+    weight_reliability: 0.0
+
+# 实时优化配置
+real_time:
+  lookahead_horizon: 4  # 前瞻时域（小时）
+  resolution: 15  # 时间分辨率（分钟）
+  update_frequency: 15  # 更新频率（分钟）
+  adjustment_cost: 0.1  # 调整成本系数
+  fallback_enabled: true  # 是否启用应急方案
+
+# 系统参数
+system:
+  # 电网参数
+  grid:
+    max_power: 1000.0  # 最大电网功率（kW）
+    min_power: 0.0  # 最小电网功率（kW）
+    carbon_intensity: 0.8  # 碳强度（kg CO2/kWh）
+  
+  # 光伏参数
+  pv:
+    max_power: 500.0  # 最大光伏功率（kW）
+    min_power: 0.0
+    carbon_intensity: 0.05
+    cost: 0.05  # 发电成本（元/kWh）
+  
+  # 储能参数
+  storage:
+    capacity: 200.0  # 容量（kWh）
+    max_power: 100.0  # 最大功率（kW）
+    min_soc: 0.1  # 最小SOC
+    max_soc: 0.9  # 最大SOC
+    efficiency: 0.95  # 往返效率
+    initial_soc: 0.5  # 初始SOC
+  
+  # 负荷参数
+  load:
+    max_power: 800.0  # 最大负荷（kW）
+    min_power: 100.0  # 最小负荷（kW）
+    penalty_cost: 10.0  # 负荷削减惩罚（元/kWh）
+
+# 经济参数
+economics:
+  # 电价（元/kWh）
+  electricity_price:
+    peak: 0.8  # 峰时段
+    normal: 0.5  # 平时段
+    valley: 0.3  # 谷时段
+  
+  # 其他成本
+  pv_generation_cost: 0.05
+  storage_cycling_cost: 0.01  # 储能循环成本（元/次）
+  grid_connection_cost: 0.02  # 电网接入成本
+
+# 环保参数
+environmental:
+  carbon_budget_daily: 1000  # 日碳预算（kg CO2）
+  renewable_target: 0.3  # 可再生能源目标比例
+  carbon_tax: 0.05  # 碳税（元/kg CO2）
+
+# 策略配置
+strategies:
+  economic_dispatch:
+    enabled: true
+    priority: 1
+    parameters:
+      price_threshold_low: 0.3
+      price_threshold_high: 0.8
+      min_profit_margin: 0.1
+  
+  environmental_dispatch:
+    enabled: true
+    priority: 2
+    parameters:
+      carbon_weight: 1.0
+      renewable_weight: 1.5
+      max_carbon_budget: 1000
+  
+  price_arbitrage:
+    enabled: true
+    priority: 3
+    parameters:
+      price_diff_threshold: 0.2
+      min_soc_for_discharge: 0.2
+      max_soc_for_charge: 0.9
+      round_trip_efficiency: 0.9
+
+# 日志配置
+logging:
+  level: "INFO"
+  file: "logs/optimization.log"
+  max_file_size: 10485760  # 10MB
+  backup_count: 5
