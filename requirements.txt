@@ -1,0 +1,50 @@
+# 核心依赖
+#python>=3.8,<3.12
+
+# 数据处理
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.10.0
+
+# 机器学习
+scikit-learn>=1.3.0
+scikit-optimize>=0.9.0
+xgboost>=1.7.0
+lightgbm>=4.0.0
+shap>=0.42.0
+
+# 时间序列预测
+statsmodels>=0.14.0  # 添加这个依赖
+prophet>=1.1.5
+
+# 优化求解
+pulp>=2.7.0
+ortools>=9.7.0
+
+# API服务
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+pydantic>=2.0.0
+requests>=2.31.0
+
+# 配置管理
+pyyaml>=6.0
+psutil>=5.9.0
+
+# 中国节假日处理
+chinese_calendar>=1.8.0
+
+# 序列化
+joblib>=1.2.0
+psutil>=5.9.0
+
+# 数据生成专用
+matplotlib>=3.7.0  # 数据可视化
+seaborn>=0.12.0    # 统计数据可视化
+
+# 开发工具
+pytest>=7.4.0
+pytest-cov>=4.1.0
+black>=23.0.0
+#flake8>=6.0.0
+     
