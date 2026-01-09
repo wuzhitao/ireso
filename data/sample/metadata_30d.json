@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-01-06T15:39:08.806496",
+  "start_date": "2023-01-01T00:00:00",
+  "days": 30,
+  "interval_minutes": 15,
+  "total_points": 2880,
+  "data_files": {
+    "load": "data\\sample\\historical_load_15min_30d.csv",
+    "pv": "data\\sample\\historical_pv_15min_30d.csv",
+    "price": "data\\sample\\historical_price_15min_30d.csv",
+    "weather": "data\\sample\\historical_weather_15min_30d.csv",
+    "merged": "data\\sample\\merged_dataset_15min_30d.csv"
+  },
+  "data_statistics": {
+    "load": {
+      "min": 0.02453658200671763,
+      "max": 0.07007474134301925,
+      "mean": 0.04711247614001136,
+      "std": 0.011644143821974236
+    },
+    "pv": {
+      "min": 0.0,
+      "max": 12.701433392911738,
+      "mean": 2.6050776445079995,
+      "std": 3.620419941447749
+    },
+    "price": {
+      "min": 225.51187957589863,
+      "max": 1510.4917400255088,
+      "mean": 602.9303730410587,
+      "std": 271.83487285273986
+    },
+    "weather": {
+      "temperature": {
+        "min": 18.842693231168344,
+        "max": 49.190182733733586,
+        "mean": 34.75626113336737,
+        "std": 7.199126756940098
+      },
+      "humidity": {
+        "min": 27.591052197185594,
+        "max": 87.29503777248861,
+        "mean": 52.260949274188874,
+        "std": 8.636629061458981
+      },
+      "wind_speed": {
+        "min": 3.0016067003061213,
+        "max": 9.718626376538635,
+        "mean": 4.205765199137587,
+        "std": 0.9080709832367164
+      }
+    }
+  }
+}
