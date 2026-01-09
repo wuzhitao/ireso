@@ -1,0 +1,34 @@
+name: Simple CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install pytest
+    
+    - name: Run basic tests
+      run: |
+        python -m pytest tests/core/ -v --tb=short
+        python -m pytest tests/data_processing/ -v --tb=short
+    
+    - name: Check code format
+      run: |
+        pip install black
+        python -m black --check src/ || echo "代码格式建议使用black格式化"
